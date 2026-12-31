@@ -10,7 +10,7 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
   dates and the `investor` role. Cancelling it at once in Stripe ended the subscription and set the role back to `client`. Not tested
   on live: cancelling from the billing page. `master` still answers 200 when a webhook fails, so Stripe never
   retries; `directory-and-tracker` returns 500. No live subscription rows existed on 2026-12-31, so nobody was stuck.
-- Live database backup runs nightly since 2026-12-31 (first dump test-restored fine). Only on hamptonserver: no second copy.
+- Live database backup runs nightly since 2026-12-31 (first dump test-restored fine). The Dell copies them at 04:50.
 - Before launch: notify a professional when a homeowner chooses them (no email code exists); privacy policy and terms pages.
 - `react-router-dom` 6 to 7 (audit advisories).
 - `investor.ts` `/stats` silently shows 0 when a per-type count fails (item 10).
@@ -27,6 +27,11 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
   landing in a reassigned case, a failed brokerage join using up its invite, the 10-client limit under simultaneous requests. Also:
   admin pages that show 0 or blank when a query fails.
 - All six API suites passed after these fixes.
+
+## 2026-12-31: foreclosure facts corrected (PR #4, live and demo)
+
+- Reinstatement deadline, foreclosure timeline and credit claims in the FAQ and option cards; links to the closed California Mortgage
+  Relief Program removed. Sources are in the PR. Headline, "Yes, you can stop foreclosure" and "Free Consultation" wait for the attorney.
 
 ## 2026-12-31: fixes from the Gemini Agent review (branch only)
 

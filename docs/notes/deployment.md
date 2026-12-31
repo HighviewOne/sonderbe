@@ -32,5 +32,5 @@ Moved from `CLAUDE.md`.
 - `DATABASE_URL` is no longer used by the code (pg Pool removed); removed from `server/.env` 2026-09-24 and from Render 2026-11-08
 - **Database backup** (nightly since 2026-12-31, 11:30 UTC): `ops/supabase_backup.sh` on hamptonserver
   (`~/sonderbe_backup/`) dumps the LIVE project's public, auth and storage schemas, test-restores the dump offline and keeps 14 days in
-  `hamptonserver:~/backups/sonderbe/`. The uploaded files in the storage buckets are NOT included. After changing the database
+  `hamptonserver:~/backups/sonderbe/`; the Dell copies them to `~/backups/hamptonserver-sonderbe/` (30 days). The uploaded files in the storage buckets are NOT included. After changing the database
   password, rerun `ssh -t hamptonserver /home/highview/sonderbe_backup/setup.sh`.
