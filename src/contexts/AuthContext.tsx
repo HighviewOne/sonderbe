@@ -49,7 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, 5000)
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      async (event, session) => {
+        // Signed in from a password reset email: ask for the new password. The library has already
+        // cleared the tokens from the address by now.
+        if (event === 'PASSWORD_RECOVERY') window.location.hash = '#/reset-password'
         // The event fired, so the fallback isn't needed. Keep loading=true until the
         // profile arrives (Render cold starts can take ~20s) so route guards don't
         // see a user with no role.
@@ -113,8 +116,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const resetPassword = async (email: string) => {
+    // No #/route here: Supabase appends "#access_token=...", and a second # hides the token from it.
+    // The PASSWORD_RECOVERY event above opens the reset page.
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/#/reset-password`
+      redirectTo: `${window.location.origin}/`
     })
     return { error }
   }

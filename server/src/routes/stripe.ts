@@ -9,10 +9,23 @@ import { closeCasesOfEnded } from '../cases.js'
 
 const router = Router()
 
-// Stripe SDK v20 removed these from the TS type but the API still returns them
-interface SubscriptionWithPeriod extends Stripe.Subscription {
-  current_period_start: number
-  current_period_end: number
+// Billing period columns for a subscription. Since API version 2025-03-31 the dates are on the
+// subscription's items. Webhook events use the endpoint's own API version, so an older endpoint may
+// still send them on the subscription itself. The dates are informational: if both are missing, leave
+// the columns alone rather than fail and lock out someone who paid.
+function periodColumns(subscription: Stripe.Subscription): { current_period_start?: string; current_period_end?: string } {
+  const legacy = subscription as unknown as { current_period_start?: number; current_period_end?: number }
+  const item = subscription.items?.data?.[0]
+  const start = item?.current_period_start ?? legacy.current_period_start
+  const end = item?.current_period_end ?? legacy.current_period_end
+  if (!start || !end) {
+    console.error(`Stripe subscription ${subscription.id} has no billing period dates`)
+    return {}
+  }
+  return {
+    current_period_start: new Date(start * 1000).toISOString(),
+    current_period_end: new Date(end * 1000).toISOString()
+  }
 }
 
 // Created lazily so a missing key only breaks Stripe routes, not the whole server
@@ -133,7 +146,7 @@ router.post('/webhook', asyncHandler(async (req, res) => {
         }
 
         if (subscriptionId) {
-          const subscription = await stripe.subscriptions.retrieve(subscriptionId) as unknown as SubscriptionWithPeriod
+          const subscription = await stripe.subscriptions.retrieve(subscriptionId)
 
           // Cases from before an expired subscription stay closed after renewing
           await closeOrThrow([userId])
@@ -142,8 +155,7 @@ router.post('/webhook', asyncHandler(async (req, res) => {
             .update({
               stripe_subscription_id: subscriptionId,
               status: 'active',
-              current_period_start: new Date(subscription.current_period_start * 1000).toISOString(),
-              current_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
+              ...periodColumns(subscription),
               plan_id: process.env.STRIPE_PRICE_ID,
               past_due_since: null,
               ended_at: null,
@@ -162,7 +174,7 @@ router.post('/webhook', asyncHandler(async (req, res) => {
       }
 
       case 'customer.subscription.updated': {
-        const subscriptionObj = event.data.object as SubscriptionWithPeriod
+        const subscriptionObj = event.data.object as Stripe.Subscription
         const customerId = subscriptionObj.customer as string
 
         // No row = not one of ours (e.g. another product on the account): nothing to do
@@ -192,10 +204,7 @@ router.post('/webhook', asyncHandler(async (req, res) => {
               status,
               // Only a subscription that has been paid gets period dates; the deleted handler reads an empty
               // start as "never paid" (no read-only period)
-              ...(status !== 'inactive' && {
-                current_period_start: new Date(subscriptionObj.current_period_start * 1000).toISOString(),
-                current_period_end: new Date(subscriptionObj.current_period_end * 1000).toISOString()
-              }),
+              ...(status !== 'inactive' && periodColumns(subscriptionObj)),
               past_due_since: status === 'past_due' ? (sub.past_due_since ?? now) : null,
               // Keep the first end date; an ended subscription's clock never restarts
               ended_at: status === 'canceled' ? endedAtFor(sub.ended_at, sub.past_due_since)
@@ -208,7 +217,7 @@ router.post('/webhook', asyncHandler(async (req, res) => {
       }
 
       case 'customer.subscription.deleted': {
-        const deletedSub = event.data.object as SubscriptionWithPeriod
+        const deletedSub = event.data.object as Stripe.Subscription
         const customerId = deletedSub.customer as string
 
         const { data: sub } = orThrow(await supabaseAdmin

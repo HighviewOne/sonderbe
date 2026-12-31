@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 
 export function ResetPasswordForm() {
@@ -8,7 +8,7 @@ export function ResetPasswordForm() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-  const { updatePassword } = useAuth()
+  const { updatePassword, user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,6 +47,21 @@ export function ResetPasswordForm() {
           <h2>Password Updated</h2>
           <p>Your password has been successfully updated.</p>
           <p>Redirecting you to your portal...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Opened without a working reset link (nobody is signed in), so there's no account to update
+  if (!authLoading && !user) {
+    return (
+      <div className="auth-form-container">
+        <div className="auth-form success-message">
+          <h2>Reset link needed</h2>
+          <p>To set a new password, open the link in your reset email. Links work once and expire after a while.</p>
+          <Link to="/forgot-password" className="btn btn-primary btn-full">
+            Send a new link
+          </Link>
         </div>
       </div>
     )

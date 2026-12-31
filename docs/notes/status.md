@@ -5,11 +5,27 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
 ## Open items (gathered from the entries below)
 
 - Verify on Render: `req.ip` differs per client; a completed checkout promotes the user to `investor` via the webhook.
-- Test the reset-password redirect with a real email (code review item 7).
+- **Supabase Auth Site URL is `http://localhost:3000` on both projects** (seen 2026-12-30), so reset and signup-confirmation emails
+  lead to a dead page. Set it to the site's own address on each (Authentication > URL Configuration). The code half of item 7 is fixed.
+- Apply Stripe's date-field fix to the live site: `master` still fails on `checkout.session.completed` (see 2026-12-30).
+- Run the database backup setup: `ssh -t hamptonserver /home/highview/sonderbe_backup/setup.sh` (not run as of 2026-12-30).
+- Before launch: notify a professional when a homeowner chooses them (no email code exists); privacy policy and terms pages.
+- `react-router-dom` 6 to 7 (audit advisories).
 - `investor.ts` `/stats` silently shows 0 when a per-type count fails (item 10).
 - Apply migrations 003–008 to the live project before merging `directory-and-tracker`.
 - Business: agent calls, attorney review of the consent text and letter (`docs/outreach/`).
 - Decide where the untracked research docs in the repo root belong.
+
+## 2026-12-30: checkout, password reset, dependencies (branch only)
+
+- Stripe: `checkout.session.completed` threw `Invalid time value`, so a paying professional was never activated. Billing dates moved to
+  the subscription's items in API 2025-03-31; `periodColumns()` in `stripe.ts` reads both places and never blocks activation.
+  Compared old and new code with a signed event and a local stand-in for Stripe: 500 before, active + `investor` after. A real test-mode
+  checkout is still to do.
+- Password reset: the link's `/#/reset-password` plus Supabase's own `#access_token` hid the token. It now returns to `/`, and
+  `PASSWORD_RECOVERY` opens the reset page; `AuthLinkPage` covers used or expired links. Checked in Chrome with a real link.
+- `npm audit fix` in both packages (no major upgrades). Server: 0 known issues.
+- `docs/testing/ai-review-roles.md`: role prompts for Meta Muse and Gemini Agent.
 
 ## Status (assessed 2026-06-12, updated 2026-09-24)
 

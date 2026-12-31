@@ -56,10 +56,13 @@ def send_webhook(event_type, obj, secret=None):
     try:
         with urllib.request.urlopen(req) as r: return r.status
     except urllib.error.HTTPError as e: return e.code
-def sub_obj(customer, status):
+def sub_obj(customer, status, dates='items'):
+    # dates: 'items' = where Stripe puts them since API 2025-03-31, 'legacy' = on the subscription, None = missing
     now = int(time.time())
+    period = {'current_period_start': now, 'current_period_end': now + 30 * 86400}
     return {'id': f'sub_test_{customer}', 'object': 'subscription', 'customer': customer, 'status': status,
-            'current_period_start': now, 'current_period_end': now + 30 * 86400}
+            **(period if dates == 'legacy' else {}),
+            'items': {'object': 'list', 'data': [{'id': 'si_test', 'object': 'subscription_item', **(period if dates == 'items' else {})}]}}
 def row(user_id):
     return rest('GET', f'investor_subscriptions?select=status,past_due_since,ended_at,current_period_start&user_id=eq.{user_id}')[1][0]
 def state(token):
@@ -95,6 +98,15 @@ ended = r['ended_at']
 webhook('customer.subscription.deleted', sub_obj('cus_demo_negotiator', 'canceled'))
 r = row(tony_id)
 check('deleted keeps the first end date', r['status'] == 'canceled' and r['ended_at'] == ended, r)
+
+# Billing dates: read from either place Stripe puts them; never a reason to refuse the event
+for where in ('items', 'legacy'):
+    rest('PATCH', f'investor_subscriptions?user_id=eq.{tony_id}', {'current_period_start': ago(90)})
+    check(f'period dates on {where}: accepted', webhook('customer.subscription.updated', sub_obj('cus_demo_negotiator', 'active', where)) == 200)
+    r = row(tony_id)
+    check(f'period dates on {where}: saved', near(iso(r['current_period_start']), datetime.now(timezone.utc)), r)
+check('no period dates: still activates', webhook('customer.subscription.updated', sub_obj('cus_demo_negotiator', 'active', None)) == 200
+      and row(tony_id)['status'] == 'active')
 
 # Cancel from active (no payment trouble): ends now, 14 days read-only
 maria_id = uid('pro.agent@example.com'); maria = login('pro.agent@example.com')
