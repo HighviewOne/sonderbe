@@ -8,8 +8,9 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
 - Live site has the Stripe and password reset fixes (PR #2, merged 2026-12-31). Confirmed there the same day: a real reset
   email and new password, and a real test-mode checkout that the webhook turned into an active subscription with the right billing
   dates and the `investor` role. Cancelling it at once in Stripe ended the subscription and set the role back to `client`. Not tested
-  on live: cancelling from the billing page. `master` still answers 200 when a webhook fails, so Stripe never
-  retries; `directory-and-tracker` returns 500. No live subscription rows existed on 2026-12-31, so nobody was stuck.
+  on live: cancelling from the billing page. Since PR #5 (merged 2026-12-31) `master` also answers 500
+  when a webhook can't save, so Stripe resends; not yet seen with a real Stripe resend. When merging the branches, keep
+  `directory-and-tracker`'s version of `stripe.ts`. No live subscription rows existed on 2026-12-31, so nobody was stuck.
 - Live database backup runs nightly since 2026-12-31 (first dump test-restored fine). The Dell copies them at 04:50.
 - Before launch: notify a professional when a homeowner chooses them (no email code exists); privacy policy and terms pages.
 - `react-router-dom` 6 to 7 (audit advisories).
