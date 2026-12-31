@@ -4,9 +4,11 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
 
 ## Open items (gathered from the entries below)
 
-- Verify on Render: `req.ip` differs per client; a completed checkout promotes the user to `investor` via the webhook.
-- Live site has the Stripe and password reset fixes (PR #2, merged 2026-12-31). Still to do there: a real test-mode checkout (also proves
-  Render runs the new code) and a reset email arriving in an inbox. `master` still answers 200 when a webhook fails, so Stripe never
+- Verify on Render: `req.ip` differs per client.
+- Live site has the Stripe and password reset fixes (PR #2, merged 2026-12-31). Confirmed there the same day: a real reset
+  email and new password, and a real test-mode checkout that the webhook turned into an active subscription with the right billing
+  dates and the `investor` role. Cancelling it at once in Stripe ended the subscription and set the role back to `client`. Not tested
+  on live: cancelling from the billing page. `master` still answers 200 when a webhook fails, so Stripe never
   retries; `directory-and-tracker` returns 500. No live subscription rows existed on 2026-12-31, so nobody was stuck.
 - Run the database backup setup: `ssh -t hamptonserver /home/highview/sonderbe_backup/setup.sh` (not run as of 2026-12-30).
 - Before launch: notify a professional when a homeowner chooses them (no email code exists); privacy policy and terms pages.
