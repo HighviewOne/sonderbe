@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useSubmissions } from '../hooks/useSubmissions'
 import {
@@ -66,8 +67,8 @@ export function HomePage() {
             Discover your options and take the first step toward protecting your home and your future.
           </p>
           <div className="hero-buttons">
-            <a href="#options" className="btn btn-primary">Explore Your Options</a>
-            <a href="#contact" className="btn btn-secondary">Get Free Guidance</a>
+            <Link to="/#options" className="btn btn-primary">Explore Your Options</Link>
+            <Link to="/#contact" className="btn btn-secondary">Get Free Guidance</Link>
           </div>
         </div>
       </section>
@@ -122,9 +123,9 @@ export function HomePage() {
             <p>Gather these documents before applying for a loan modification. Being prepared speeds up the process.</p>
             {user && (
               <p className="checklist-cta">
-                <a href="/portal/checklist" className="btn btn-secondary">
+                <Link to="/portal/checklist" className="btn btn-secondary">
                   Track Your Progress in My Portal
-                </a>
+                </Link>
               </p>
             )}
           </div>
@@ -236,7 +237,7 @@ export function HomePage() {
               <p>Your submission has been received. We'll review your information and get back to you soon.</p>
               {user && (
                 <p>
-                  <a href="/portal" className="btn btn-primary">View Your Portal</a>
+                  <Link to="/portal" className="btn btn-primary">View Your Portal</Link>
                 </p>
               )}
               <button

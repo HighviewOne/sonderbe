@@ -24,12 +24,12 @@ export function Header() {
         <ul className={`nav-links ${mobileMenuOpen ? 'active' : ''}`}>
           {isHomePage && (
             <>
-              <li><a href="#steps" onClick={() => setMobileMenuOpen(false)}>Get Started</a></li>
-              <li><a href="#options" onClick={() => setMobileMenuOpen(false)}>Your Options</a></li>
-              <li><a href="#checklist" onClick={() => setMobileMenuOpen(false)}>Documents</a></li>
-              <li><a href="#resources" onClick={() => setMobileMenuOpen(false)}>Resources</a></li>
-              <li><a href="#faq" onClick={() => setMobileMenuOpen(false)}>FAQ</a></li>
-              <li><a href="#contact" onClick={() => setMobileMenuOpen(false)}>Contact</a></li>
+              <li><Link to="/#steps" onClick={() => setMobileMenuOpen(false)}>Get Started</Link></li>
+              <li><Link to="/#options" onClick={() => setMobileMenuOpen(false)}>Your Options</Link></li>
+              <li><Link to="/#checklist" onClick={() => setMobileMenuOpen(false)}>Documents</Link></li>
+              <li><Link to="/#resources" onClick={() => setMobileMenuOpen(false)}>Resources</Link></li>
+              <li><Link to="/#faq" onClick={() => setMobileMenuOpen(false)}>FAQ</Link></li>
+              <li><Link to="/#contact" onClick={() => setMobileMenuOpen(false)}>Contact</Link></li>
             </>
           )}
           {(isPortalPage || isAdminPage || isInvestorPage) && (
