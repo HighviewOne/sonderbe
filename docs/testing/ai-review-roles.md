@@ -31,7 +31,7 @@ Accounts: name@example.com, password SonderDemo-2026. Use only the accounts name
 - Log out between accounts.
 - Report only what you saw. If you did not try something, write "not tested". Do not guess at causes.
 - Already known, don't report: no price on the subscribe page, document uploads switched off, attorneys can't be
-  chosen through the site, password reset emails don't work on this demo, no email notifications, no privacy policy or terms page.
+  chosen through the site, no email notifications, no privacy policy or terms page.
 
 Report the 10 most important findings at most, worst first. For each give: severity (blocker, bug, confusing,
 cosmetic), account and page, exact steps, what you expected, what happened with the exact text on screen, and a
@@ -102,6 +102,5 @@ Focus on server/src/access.ts, cases.ts, routes/leads.ts, match.ts, brokerage.ts
 server/migrations. Look for: one user reaching another user's data, a lapsed professional keeping access, two requests at
 once leaving a case in a bad state, and database errors that are ignored. Report only problems you can show with a file,
 a line number, and a specific sequence of requests that fails. Say clearly if you could not open a file.
-Already known, with a fix waiting: stripe.ts reads current_period_start and current_period_end from the subscription
-instead of its items, and the password reset link has two # signs. Also known: investor.ts /stats shows 0 when a count fails.
+Already known: investor.ts /stats shows 0 when a count fails.
 ```
