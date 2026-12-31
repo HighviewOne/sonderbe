@@ -51,6 +51,10 @@ Auth (signIn, signOut, password reset) stays on the **frontend** via the Supabas
 - Checklist: type validation (numbers/boolean) + bounds checking on index values
 - Stripe webhook: a failed DB write returns **500** so Stripe retries the event (every handler is safe to run twice); unknown customers and a missing `userId` get 200 and a log line. `as any` replaced with `SubscriptionWithPeriod`. `tests/api/test_4_stripe_webhook.py` signs its own events with `STRIPE_WEBHOOK_SECRET` from `.env.test.local` (local-only value + placeholder `STRIPE_SECRET_KEY`). Checkout itself is covered by `test_6`, through `server/tests/stripe-stub.mjs` (a stand-in for the Stripe API that `dev:test` loads; it only acts on the placeholder key)
 
+## Links within a page
+
+HashRouter reads `<a href="#faq">` as a page called "faq" (blank or "Page not found"). Use `<Link to="/#faq">` (or `/portal/info#info-contact`); `ScrollToTop` in `App.tsx` scrolls to it.
+
 ## Frontend API Layer
 
 - `src/lib/api.ts` — centralized fetch wrapper: `apiGet`, `apiPost`, `apiPut`, `apiPatch`, `apiDelete`, `apiUpload`

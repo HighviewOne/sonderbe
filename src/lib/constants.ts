@@ -354,3 +354,8 @@ export const teamStatuses = [
   { value: 'retained', label: 'Hired (retained)' },
   { value: 'done', label: 'Finished' }
 ]
+
+// Stripe subscription statuses as shown to people
+export const subscriptionLabels: Record<string, string> = {
+  active: 'Active', trialing: 'Trial', past_due: 'Payment overdue', canceled: 'Canceled', inactive: 'Inactive'
+}

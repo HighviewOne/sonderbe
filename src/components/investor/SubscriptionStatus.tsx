@@ -3,6 +3,7 @@ import { useSubscription } from '../../hooks/useSubscription'
 import { useAccess } from '../../hooks/useAccess'
 import type { Access } from '../../hooks/useAccess'
 import { formatDate } from '../../lib/format'
+import { subscriptionLabels } from '../../lib/constants'
 
 const stateLabels: Record<Access['state'], string> = {
   active: 'Active', grace: 'Payment problem', read_only: 'Read-only', ended: 'Ended', none: 'Inactive'
@@ -79,7 +80,7 @@ export function SubscriptionStatus() {
             <div className="info-item">
               <label>Status</label>
               <span className={`status-badge ${statusColors[subscription?.status || 'inactive']}`}>
-                {subscription?.status || 'inactive'}
+                {subscriptionLabels[subscription?.status || 'inactive']}
               </span>
             </div>
             {subscription?.current_period_end && (

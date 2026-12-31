@@ -102,7 +102,7 @@ function InfoPage({ data, patch }: { data: MyInfo; patch: (fn: (prev: MyInfo) =>
         <ul className="section-steps">
           {(['contact', 'property', 'household', 'hardship'] as const).map(k => (
             <li key={k} className={progress.sections[k] ? 'done' : ''}>
-              <a href={`#info-${k}`}>{progress.sections[k] ? '✓ ' : ''}{{ contact: 'Contact', property: 'Home', household: 'Household', hardship: 'Hardship' }[k]}</a>
+              <Link to={`/portal/info#info-${k}`}>{progress.sections[k] ? '✓ ' : ''}{{ contact: 'Contact', property: 'Home', household: 'Household', hardship: 'Hardship' }[k]}</Link>
             </li>
           ))}
         </ul>

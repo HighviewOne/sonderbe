@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { apiGet } from '../../lib/api'
 import type { Profile, InvestorSubscription } from '../../lib/supabase'
+import { subscriptionLabels } from '../../lib/constants'
 
 interface InvestorWithSub extends Profile {
   subscription: InvestorSubscription | null
@@ -46,7 +47,7 @@ export function InvestorList() {
                 <td>{inv.email}</td>
                 <td>
                   <span className={`status-badge ${inv.subscription?.status === 'active' ? 'badge-success' : inv.subscription?.status === 'past_due' ? 'badge-warning' : 'badge-default'}`}>
-                    {inv.subscription?.status || 'none'}
+                    {inv.subscription ? subscriptionLabels[inv.subscription.status] ?? inv.subscription.status : 'None'}
                   </span>
                 </td>
                 <td>{inv.subscription?.current_period_end ? new Date(inv.subscription.current_period_end).toLocaleDateString() : '-'}</td>

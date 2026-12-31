@@ -4,7 +4,8 @@
   --color-primary-dark: #152a45;
   --color-secondary: #2d5f4f;
   --color-secondary-light: #3a7a65;
-  --color-accent: #4a90a4;
+  /* Link text: at least 4.5:1 on every light background and tone above and below */
+  --color-accent: #326d80;
   --color-accent-light: #6bb3c9;
   --color-text: #333;
   --color-text-light: #666;
@@ -155,7 +156,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-accent-light);
+  color: var(--color-heading);
 }
 
 img {
@@ -293,10 +294,15 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+/* Focused by the skip link, not something to operate */
+main:focus {
+  outline: none;
+}
+
 /* Skip link for accessibility */
 .skip-link {
   position: absolute;
-  top: -40px;
+  top: -60px;
   left: 0;
   background: var(--color-primary);
   color: var(--color-on-accent);

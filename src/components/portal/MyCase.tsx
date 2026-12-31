@@ -39,11 +39,13 @@ export function MyCase({ caseData, markSent, withdraw, sendNote, markNotesRead, 
 
   const received = documents.filter(d => d.received_at).length
   const toSend = documents.filter(d => !d.sent_at && !d.received_at).length
+  // Their professional can't act on anything now: show what was said, but don't ask for more
+  const paused = caseData.professional_status === 'inactive'
   const generalNotes = notes.filter(n => !n.document_id)
 
   return (
     <section className="case-section" aria-label={categoryLabels[request.category]}>
-      {caseData.professional_status === 'inactive' && (
+      {paused && (
         <div className="dashboard-card warning-card" role="status">
           <strong>{ProName}'s SonderBe account is no longer active.</strong> They can't update your case here, and
           it will close soon. They may still contact you directly. If you'd like help from someone else, your
@@ -73,7 +75,7 @@ export function MyCase({ caseData, markSent, withdraw, sendNote, markNotesRead, 
           <p>Your professional will contact you soon.</p>
         )}
         <StageProgress stage={request.stage} outcome={request.outcome} />
-        {request.next_step && (
+        {!paused && request.next_step && (
           <div className="next-step">
             <span className="next-step-label">Next step</span>
             <p>{request.next_step}</p>
@@ -86,7 +88,7 @@ export function MyCase({ caseData, markSent, withdraw, sendNote, markNotesRead, 
           <h2>Documents for {proName}</h2>
           {documents.length > 0 && (
             <span className="lead-readiness">
-              {toSend > 0 ? `${toSend} to send · ` : ''}{received} of {documents.length} received
+              {toSend > 0 && !paused ? `${toSend} to send · ` : ''}{received} of {documents.length} received
             </span>
           )}
         </div>
@@ -97,6 +99,9 @@ export function MyCase({ caseData, markSent, withdraw, sendNote, markNotesRead, 
           </p>
         ) : (
           <>
+            {paused ? (
+              <p className="form-note">Please don't send anything for now. Your list carries over to the next professional you choose.</p>
+            ) : (
             <div className="how-to-send">
               <strong>How to send them to {proName}:</strong>{' '}
               {office?.document_email || office?.fax ? (
@@ -114,6 +119,7 @@ export function MyCase({ caseData, markSent, withdraw, sendNote, markNotesRead, 
                 is? Tap <em>See an example</em>. Questions? Use <em>Ask a question</em>.
               </p>
             </div>
+            )}
             <ul className="doc-checklist">
               {documents.map(doc => (
                 <DocumentRow
@@ -122,7 +128,7 @@ export function MyCase({ caseData, markSent, withdraw, sendNote, markNotesRead, 
                   markSent={markSent}
                   proName={proName}
                   notes={notes.filter(n => n.document_id === doc.id)}
-                  onNote={body => sendNote(request.id, body, doc.id)}
+                  onNote={paused ? undefined : body => sendNote(request.id, body, doc.id)}
                 />
               ))}
             </ul>
@@ -137,7 +143,7 @@ export function MyCase({ caseData, markSent, withdraw, sendNote, markNotesRead, 
             <strong>Notes with {proName} ({generalNotes.length})</strong>
             {unread_notes > 0 && <span className="unread-badge">{unread_notes} new</span>}
           </summary>
-          <NotesThread notes={generalNotes} viewer="homeowner" otherName={proName} onSend={body => sendNote(request.id, body, null)} />
+          <NotesThread notes={generalNotes} viewer="homeowner" otherName={proName} onSend={paused ? undefined : body => sendNote(request.id, body, null)} />
           {notes.length > generalNotes.length && <p className="form-note">Notes about a document are next to that document.</p>}
         </details>
         <details>
@@ -166,7 +172,7 @@ function DocumentRow({ doc, markSent, proName, notes, onNote }: {
   markSent: Props['markSent']
   proName: string
   notes: CaseNote[]
-  onNote: (body: string) => Promise<void>
+  onNote?: (body: string) => Promise<void> // not given while the case is paused
 }) {
   const [note, setNote] = useState(doc.homeowner_note ?? '')
   const [busy, setBusy] = useState(false)
@@ -194,7 +200,7 @@ function DocumentRow({ doc, markSent, proName, notes, onNote }: {
         <input
           type="checkbox"
           checked={Boolean(doc.sent_at)}
-          disabled={busy || Boolean(doc.received_at)}
+          disabled={busy || !onNote || Boolean(doc.received_at)}
           onChange={e => save(e.target.checked, note)}
         />
         <span className="doc-label">{doc.label}</span>
@@ -203,7 +209,7 @@ function DocumentRow({ doc, markSent, proName, notes, onNote }: {
       <span className={`doc-status-chip ${status}`}>
         {status === 'received' ? `✓ Received ${formatDate(doc.received_at!)}`
           : status === 'sent' ? `Sent ${formatDate(doc.sent_at!)}`
-          : doc.round > 1 ? 'Send a new copy' : 'To send'}
+          : !onNote ? 'Not sent' : doc.round > 1 ? 'Send a new copy' : 'To send'}
       </span>
       {doc.request_reason && !doc.received_at && (
         <span className="doc-reason">{proName} asked: “{doc.request_reason}”</span>
@@ -212,11 +218,13 @@ function DocumentRow({ doc, markSent, proName, notes, onNote }: {
         <button type="button" className="btn-link" onClick={() => setShowExample(v => !v)} aria-expanded={showExample}>
           {showExample ? 'Hide example' : 'See an example'}
         </button>
-        <button type="button" className="btn-link" onClick={() => setShowNotes(v => !v)} aria-expanded={showNotes}>
-          {notes.length ? `Notes (${notes.length})` : 'Ask a question'}
-        </button>
+        {(onNote || notes.length > 0) && (
+          <button type="button" className="btn-link" onClick={() => setShowNotes(v => !v)} aria-expanded={showNotes}>
+            {notes.length ? `Notes (${notes.length})` : 'Ask a question'}
+          </button>
+        )}
       </div>
-      {doc.sent_at && !doc.received_at && (
+      {onNote && doc.sent_at && !doc.received_at && (
         <input
           className="doc-note"
           aria-label={`How you sent: ${doc.label}`}

@@ -133,7 +133,7 @@ function MatchCard() {
                   <strong>{c.professional?.full_name || 'Your professional'}</strong>
                   {c.professional?.business_name && <> · {c.professional.business_name}</>}
                 </p>
-                <p>Stage: <strong>{stageLabel(c.request.stage)}</strong>{toSend > 0 && <> · {toSend} document{toSend === 1 ? '' : 's'} to send</>}</p>
+                <p>Stage: <strong>{stageLabel(c.request.stage)}</strong>{toSend > 0 && !inactive && <> · {toSend} document{toSend === 1 ? '' : 's'} to send</>}</p>
                 {c.unread_notes > 0 && <p><span className="unread-badge">{c.unread_notes} new note{c.unread_notes === 1 ? '' : 's'}</span></p>}
                 {inactive ? (
                   <p className="case-alert" role="status">

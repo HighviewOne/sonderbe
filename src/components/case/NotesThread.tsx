@@ -10,7 +10,7 @@ export function NotesThread({ notes, viewer, otherName, onSend, placeholder, com
   notes: CaseNote[]
   viewer: 'homeowner' | 'professional'
   otherName: string
-  onSend: (body: string) => Promise<void>
+  onSend?: (body: string) => Promise<void> // not given: read only
   placeholder?: string
   compact?: boolean
 }) {
@@ -20,7 +20,7 @@ export function NotesThread({ notes, viewer, otherName, onSend, placeholder, com
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!body.trim()) return
+    if (!onSend || !body.trim()) return
     setBusy(true)
     setError(null)
     try {
@@ -48,7 +48,7 @@ export function NotesThread({ notes, viewer, otherName, onSend, placeholder, com
           })}
         </ul>
       )}
-      <form className="note-form" onSubmit={submit}>
+      {onSend && <form className="note-form" onSubmit={submit}>
         <textarea
           value={body}
           onChange={e => setBody(e.target.value)}
@@ -60,7 +60,7 @@ export function NotesThread({ notes, viewer, otherName, onSend, placeholder, com
         <button type="submit" className="btn btn-secondary btn-small" disabled={busy || !body.trim()}>
           {busy ? 'Sending...' : 'Send'}
         </button>
-      </form>
+      </form>}
       {error && <div className="error-message">{error}</div>}
     </div>
   )

@@ -366,10 +366,13 @@
 .checklist-content {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.4s ease;
+  /* Keeps the checkboxes of a closed category out of the Tab order */
+  visibility: hidden;
+  transition: max-height 0.4s ease, visibility 0.4s;
 }
 
 .checklist-category.open .checklist-content {
+  visibility: visible;
   max-height: 1000px;
 }
 
@@ -387,6 +390,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  position: relative;
   cursor: pointer;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
@@ -397,8 +401,19 @@
   background: var(--color-surface);
 }
 
+/* Hidden from view (.checkmark is drawn instead) but still there for keyboards and screen readers */
 .checklist-item input[type="checkbox"] {
-  display: none;
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.checklist-item input[type="checkbox"]:focus-visible + .checkmark {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .checkmark {

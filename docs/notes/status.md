@@ -26,6 +26,16 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
   admin pages that show 0 or blank when a query fails.
 - All six API suites passed after these fixes.
 
+## 2026-12-31: fixes from the Gemini Agent review (branch only)
+
+- **Homepage links were broken, on the live site too:** "Explore Your Options", "Get Free Guidance", the header's section links and
+  "Skip to main content" opened a blank page (live) or "Page not found" (demo). Fixed here, and for `master` in PR #3 (`fix-homepage-links`).
+- Also fixed: checklist unusable by keyboard and screen reader; link color below 4.5:1 in light mode; an inactive professional's case
+  still asked the homeowner to send documents and write notes; "Past_due" shown raw; `closeCasesOfEnded` reported success when a case
+  could not be closed, so a renewing professional could get it back.
+- Not fixed, wording for the attorney: "Keep Your Home. We're Here to Help.", "Yes, you can stop foreclosure…", "5 days before",
+  "Request Free Consultation", credit score point drops, "License verified". Other smaller suggestions were not checked one by one.
+
 ## 2026-12-31: Supabase Site URL
 
 - Both projects had Site URL `http://localhost:3000`, so email links led to a dead page. Each now has its own site's address

@@ -213,12 +213,14 @@ export async function closeCasesOfEnded(ids: string[], known?: Map<string, Acces
     console.error('Failed to load cases to close:', error)
     return null
   }
+  let failed = false
   await Promise.all(open.map(async r => {
     const { data: updated, error: closeError } = await supabaseAdmin.from('match_requests')
       .update({ status: 'closed', closed_reason: 'professional_inactive' })
       .eq('id', r.id).eq('status', 'claimed').select('id')
     if (closeError) {
       console.error('Failed to close case for inactive professional:', closeError)
+      failed = true
       return
     }
     if (!updated?.length) return // closed by someone else in the meantime
@@ -226,5 +228,6 @@ export async function closeCasesOfEnded(ids: string[], known?: Map<string, Acces
     // Written by SonderBe, not by either side
     await addCaseEvent(r.id, r.stage, 'Your professional is no longer on SonderBe, so this case was closed. You can choose someone new.', null)
   }))
-  return closed
+  // A case left open would come back to a professional who renews: callers must not restore access
+  return failed ? null : closed
 }
