@@ -88,15 +88,15 @@ export const checklistData = [
 export const faqData = [
   {
     question: "How long do I have before my home is foreclosed in California?",
-    answer: "In California, the foreclosure process typically takes 120+ days from the first missed payment. You'll receive a Notice of Default after 90 days of missed payments, then have 90 days to cure the default before a Notice of Sale is filed. Even after that, you have at least 21 days before the sale. However, don't wait—the sooner you act, the more options you'll have."
+    answer: "Your loan servicer generally can't start foreclosure until you are more than 120 days behind. After a Notice of Default is recorded, a sale can happen in as little as three months and 20 days. You must get at least 20 days' notice of the sale date. Don't wait: the sooner you act, the more options you may have."
   },
   {
     question: "Will foreclosure completely ruin my credit?",
-    answer: "A foreclosure will significantly impact your credit score, typically causing a drop of 100-150 points. It remains on your credit report for 7 years. However, many people begin rebuilding their credit within 2-3 years and can qualify for new home loans in 3-7 years depending on the loan type. The impact lessens over time, especially if you maintain good credit habits afterward."
+    answer: "A foreclosure can hurt your credit score for years. How much depends on your credit history. It remains on your credit report for 7 years. However, many people begin rebuilding their credit within 2-3 years and can qualify for new home loans in 3-7 years depending on the loan type. The impact lessens over time, especially if you maintain good credit habits afterward."
   },
   {
     question: "Can I stop foreclosure once it has started?",
-    answer: "Yes, you can stop foreclosure at various stages in California. Options include loan modification, forbearance, repayment plans, refinancing, selling the home, or in some cases, filing for bankruptcy. Even up to 5 days before the sale, you may be able to reinstate your loan by paying all past-due amounts. Contact your lender immediately to discuss options."
+    answer: "Yes, you can stop foreclosure at various stages in California. Options include loan modification, forbearance, repayment plans, refinancing, selling the home, or in some cases, filing for bankruptcy. You can usually reinstate your loan until five business days before the sale date by paying the past-due amount plus fees and costs. Confirm the exact deadline and amount in writing with the trustee. Contact your lender immediately to discuss options."
   },
   {
     question: "What is a loan modification and how do I qualify?",
@@ -108,7 +108,7 @@ export const faqData = [
   },
   {
     question: "What's the difference between a short sale and foreclosure?",
-    answer: "In a short sale, you sell your home for less than what you owe with your lender's approval. This typically has less credit impact than foreclosure (50-100 points less), you may avoid a deficiency judgment, and you can often buy a new home sooner. The process requires lender approval and can take 3-6 months, but it gives you more control than foreclosure."
+    answer: "In a short sale, you sell your home for less than what you owe with your lender's approval. Both can hurt your credit, and a short sale isn't always easier on it. You may avoid a deficiency judgment, and you can often buy a new home sooner. The process requires lender approval and can take 3-6 months, but it gives you more control than foreclosure."
   },
   {
     question: "How do I avoid foreclosure scams?",
@@ -144,7 +144,7 @@ export const optionsData = [
   {
     title: "Short Sale",
     description: "Sell your home for less than owed with lender approval to avoid foreclosure.",
-    benefits: ["Less credit damage than foreclosure", "Potential debt forgiveness", "More control over process", "Faster credit recovery"]
+    benefits: ["Potential debt forgiveness", "More control over process"]
   },
   {
     title: "Deed in Lieu",
@@ -182,13 +182,6 @@ export const resourcesData = [
     description: "Free legal assistance for California homeowners facing foreclosure.",
     link: "https://www.lawhelpca.org/",
     linkText: "Get Legal Help"
-  },
-  {
-    icon: "CAL",
-    title: "CA Mortgage Relief",
-    description: "California Mortgage Relief Program for eligible homeowners.",
-    link: "https://camortgagerelief.org/",
-    linkText: "Check Eligibility"
   },
   {
     icon: "NW",
