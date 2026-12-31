@@ -180,6 +180,11 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+/* Focused by the skip link, not something to operate */
+main:focus {
+  outline: none;
+}
+
 /* Skip link for accessibility */
 .skip-link {
   position: absolute;
