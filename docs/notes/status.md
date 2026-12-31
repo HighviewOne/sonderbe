@@ -10,7 +10,7 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
   dates and the `investor` role. Cancelling it at once in Stripe ended the subscription and set the role back to `client`. Not tested
   on live: cancelling from the billing page. `master` still answers 200 when a webhook fails, so Stripe never
   retries; `directory-and-tracker` returns 500. No live subscription rows existed on 2026-12-31, so nobody was stuck.
-- Run the database backup setup: `ssh -t hamptonserver /home/highview/sonderbe_backup/setup.sh` (not run as of 2026-12-30).
+- Live database backup runs nightly since 2026-12-31 (first dump test-restored fine). Only on hamptonserver: no second copy.
 - Before launch: notify a professional when a homeowner chooses them (no email code exists); privacy policy and terms pages.
 - `react-router-dom` 6 to 7 (audit advisories).
 - `investor.ts` `/stats` silently shows 0 when a per-type count fails (item 10).

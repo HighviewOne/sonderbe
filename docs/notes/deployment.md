@@ -30,7 +30,7 @@ Moved from `CLAUDE.md`.
 - Supabase project: `gfeeiyjhjapysiqxwiqi.supabase.co`
 - Direct DB host (`db.gfeeiyjhjapysiqxwiqi.supabase.co`) is IPv6-only; use the Supabase connection pooler (`aws-1-us-east-1.pooler.supabase.com:5432`) for environments without IPv6
 - `DATABASE_URL` is no longer used by the code (pg Pool removed); removed from `server/.env` 2026-09-24 and from Render 2026-11-08
-- **Database backup** (written 2026-12-27; runs nightly once its setup script has been run): `ops/supabase_backup.sh` on hamptonserver
+- **Database backup** (nightly since 2026-12-31, 11:30 UTC): `ops/supabase_backup.sh` on hamptonserver
   (`~/sonderbe_backup/`) dumps the LIVE project's public, auth and storage schemas, test-restores the dump offline and keeps 14 days in
   `hamptonserver:~/backups/sonderbe/`. The uploaded files in the storage buckets are NOT included. After changing the database
   password, rerun `ssh -t hamptonserver /home/highview/sonderbe_backup/setup.sh`.
