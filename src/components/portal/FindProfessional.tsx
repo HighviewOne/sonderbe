@@ -229,8 +229,9 @@ function ChooseForm({ pro, county, consentText, previous, onCancel, onChoose }: 
 }) {
   const { profile } = useAuth()
   const [situation, setSituation] = useState(previous?.situation ?? '')
-  const [name, setName] = useState(previous?.contact_name ?? profile?.full_name ?? '')
-  const [phone, setPhone] = useState(previous?.contact_phone ?? profile?.phone ?? '')
+  // My Information first: it's newer than what was typed for an earlier professional
+  const [name, setName] = useState(profile?.full_name || previous?.contact_name || '')
+  const [phone, setPhone] = useState(profile?.phone || previous?.contact_phone || '')
   const [bestTime, setBestTime] = useState(previous?.best_time ?? '')
   const [consent, setConsent] = useState(false)
   const [submitting, setSubmitting] = useState(false)

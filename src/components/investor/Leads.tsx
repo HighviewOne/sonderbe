@@ -222,6 +222,7 @@ export function Leads() {
                   <button className="btn btn-secondary btn-small" disabled={busyId === lead.id} onClick={() => act(lead.id, 'close')}>
                     Close case
                   </button>
+                  <span className="form-note"> Closing removes {lead.contact_name.split(/\s+/)[0]}'s contact details and documents from your account.</span>
                 </div>
               </li>
             ))}

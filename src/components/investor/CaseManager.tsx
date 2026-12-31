@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiPost } from '../../lib/api'
 import { stages, outcomes } from '../../lib/constants'
+import { askedNotice } from '../../lib/docStatus'
 import type { Stage } from '../../lib/constants'
 import type { CaseDocument, CaseEvent, CaseNote } from '../../hooks/useMatch'
 import { StageProgress, CaseTimeline } from '../case/CaseParts'
@@ -37,11 +38,13 @@ export function CaseManager({ lead, onChanged, canUseHousehold = false }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [asked, setAsked] = useState<string | null>(null)
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true)
     setError(null)
     setSaved(false)
+    setAsked(null)
     try {
       await fn()
       onChanged()
@@ -127,10 +130,14 @@ export function CaseManager({ lead, onChanged, canUseHousehold = false }: {
         </h4>
         {due > 0 && (
           <button type="button" className="btn btn-primary btn-small" disabled={busy}
-            onClick={() => run(() => apiPost(`/leads/${lead.id}/documents/request-updates`))}>
+            onClick={() => run(async () => {
+              const docs = await apiPost<CaseDocument[]>(`/leads/${lead.id}/documents/request-updates`)
+              setAsked(askedNotice(firstName, docs.length))
+            })}>
             Ask {firstName} for updated copies ({due})
           </button>
         )}
+        <div role="status">{asked && <p className="form-note">{asked}</p>}</div>
         {lead.documents.length === 0 ? (
           <p className="empty-state">
             No documents requested yet.{' '}

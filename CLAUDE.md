@@ -49,7 +49,7 @@ Auth (signIn, signOut, password reset) stays on the **frontend** via the Supabas
 - Investor routes: sort column whitelist, `isNaN` guard on equity filter parseFloat, pagination bounds-checking
 - Submissions: input validation (string length limits, basic email format, phone length)
 - Checklist: type validation (numbers/boolean) + bounds checking on index values
-- Stripe webhook: a failed DB write returns **500** so Stripe retries the event (every handler is safe to run twice); unknown customers and a missing `userId` get 200 and a log line. `as any` replaced with `SubscriptionWithPeriod`. `tests/api/test_4_stripe_webhook.py` signs its own events with `STRIPE_WEBHOOK_SECRET` from `.env.test.local` (local-only value + placeholder `STRIPE_SECRET_KEY`); `checkout.session.completed` isn't covered there because it calls the Stripe API
+- Stripe webhook: a failed DB write returns **500** so Stripe retries the event (every handler is safe to run twice); unknown customers and a missing `userId` get 200 and a log line. `as any` replaced with `SubscriptionWithPeriod`. `tests/api/test_4_stripe_webhook.py` signs its own events with `STRIPE_WEBHOOK_SECRET` from `.env.test.local` (local-only value + placeholder `STRIPE_SECRET_KEY`). Checkout itself is covered by `test_6`, through `server/tests/stripe-stub.mjs` (a stand-in for the Stripe API that `dev:test` loads; it only acts on the placeholder key)
 
 ## Frontend API Layer
 
@@ -90,7 +90,7 @@ Before launch: attorney review of the consent text and the model (Civ. Code §29
 
 ## Tests and checks
 
-- **API tests:** `server/tests/api/test_*.py` (Python stdlib only, 5 suites; `test_5_rpc_lockdown.py` checks every SQL function is blocked for the publishable key and logged-in users). `cd server && npm run test:api` with the
+- **API tests:** `server/tests/api/test_*.py` (Python stdlib only, 6 suites; `test_6_checkout_closed_cases.py` uses only its own accounts, so it can run alone without reseeding; `test_5_rpc_lockdown.py` checks every SQL function is blocked for the publishable key and logged-in users). `cd server && npm run test:api` with the
   backend running via `npm run dev:test`; it reseeds before each suite and at the end, and refuses the live project.
   Not in CI: it needs the test project's keys and a running backend (CI would need repo secrets; not set up).
   `RATE_LIMIT_MAX` in `.env.test.local` lifts the 200 req/15 min limiter for the suites.

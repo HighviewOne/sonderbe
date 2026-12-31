@@ -125,6 +125,7 @@ function MatchCard() {
       ) : (
         <>
           {activeCases.map(c => {
+            const inactive = c.professional_status === 'inactive'
             const toSend = c.documents.filter(d => !d.sent_at && !d.received_at).length
             return (
               <div key={c.request.id} className="dash-case">
@@ -134,7 +135,12 @@ function MatchCard() {
                 </p>
                 <p>Stage: <strong>{stageLabel(c.request.stage)}</strong>{toSend > 0 && <> · {toSend} document{toSend === 1 ? '' : 's'} to send</>}</p>
                 {c.unread_notes > 0 && <p><span className="unread-badge">{c.unread_notes} new note{c.unread_notes === 1 ? '' : 's'}</span></p>}
-                {c.request.next_step && <p>Next step: {c.request.next_step}</p>}
+                {inactive ? (
+                  <p className="case-alert" role="status">
+                    <strong>{c.professional?.full_name || 'Your professional'}'s SonderBe account is no longer active.</strong>{' '}
+                    They can't update your case here, and it will close soon. Open your cases to choose someone new.
+                  </p>
+                ) : c.request.next_step && <p>Next step: {c.request.next_step}</p>}
               </div>
             )
           })}

@@ -5,9 +5,9 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
 ## Open items (gathered from the entries below)
 
 - Verify on Render: `req.ip` differs per client; a completed checkout promotes the user to `investor` via the webhook.
-- Get the Stripe and password reset fixes onto the live site: local branch `fix-stripe-and-password-reset` (from `master`, only those
-  two fixes; not pushed as of 2026-12-31). `master` answers 200 when a webhook fails, so Stripe never retries: after the fix is live,
-  check for anyone who completed checkout but is still inactive.
+- Live site has the Stripe and password reset fixes (PR #2, merged 2026-12-31). Still to do there: a real test-mode checkout (also proves
+  Render runs the new code) and a reset email arriving in an inbox. `master` still answers 200 when a webhook fails, so Stripe never
+  retries; `directory-and-tracker` returns 500. No live subscription rows existed on 2026-12-31, so nobody was stuck.
 - Run the database backup setup: `ssh -t hamptonserver /home/highview/sonderbe_backup/setup.sh` (not run as of 2026-12-30).
 - Before launch: notify a professional when a homeowner chooses them (no email code exists); privacy policy and terms pages.
 - `react-router-dom` 6 to 7 (audit advisories).
@@ -16,11 +16,21 @@ Moved from `CLAUDE.md`. Dated entries are true as of their date.
 - Business: agent calls, attorney review of the consent text and letter (`docs/outreach/`).
 - Decide where the untracked research docs in the repo root belong.
 
+## 2026-12-31: fixes from the Meta Muse review (branch only)
+
+- Checked Muse's report against the code. Fixed: closed cases still showed contact details; a second subscription was possible and
+  cancelling one ended access; a failed save at checkout could lose a payment; a phone saved in My Information wasn't offered when
+  choosing a professional; the dashboard didn't say a professional's account is inactive; no confirmation after "Ask for updated copies".
+- Still open, probably one migration: clearing the previous professional's notes and handing over the case in one step, late writes
+  landing in a reassigned case, a failed brokerage join using up its invite, the 10-client limit under simultaneous requests. Also:
+  admin pages that show 0 or blank when a query fails.
+- All six API suites passed after these fixes.
+
 ## 2026-12-31: Supabase Site URL
 
 - Both projects had Site URL `http://localhost:3000`, so email links led to a dead page. Each now has its own site's address
   (Authentication > URL Configuration); the Redirect URLs list is empty, which works. A full password reset passed on the demo site
-  with a generated link; an email arriving in an inbox was not tested. Live reset still needs the code fix on `master`.
+  with a generated link; an email arriving in an inbox was not tested.
 
 ## 2026-12-30: checkout, password reset, dependencies (branch only)
 

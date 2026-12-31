@@ -41,6 +41,8 @@ row and pays, agents join by invite link (`/#/join/<token>`) and are covered via
 - `household.ts` `documentsForHousehold` builds the document list (one set per earner + contribution letter for
   non-borrower earners); `guessDocType` labels typed documents; doc types drive the example viewer
   (`src/lib/documentTypes.ts` + `components/case/DocumentExample.tsx`, all sample data made up).
+- A professional sees contact details, checklist, documents and notes for an ACTIVE case only. Once it's withdrawn or closed (by
+  either side, or because their access ended) `GET /api/leads` returns just the name, county and outcome (since 2026-12-31)
 - Professionals see "My Information" only on requests whose stored consent text contains "My Information"
   (`MY_INFORMATION_CONSENT_MARKER`); older requests consented to less.
 - Images: public bucket `profile-images` (created by 004); backend uploads only, type sniffed from bytes (`images.ts`).
@@ -72,6 +74,10 @@ row and pays, agents join by invite link (`/#/join/<token>`) and are covered via
   BEFORE anything that restores access (Stripe renewal, demo skip-payment, joining a brokerage), so a renewal never
   reopens old cases. Choosing someone new keeps the document list (reset to
   "to send") and deletes the old professional's notes/timeline/history. Brokerage agents follow their broker's state. An agent who leaves or is removed gets 14 days read-only from `profiles.left_brokerage_at` (migration 007). Ending after a payment failure dates `ended_at` from the end of grace, so grace + read-only is at most 28 days; never-paid (`incomplete`) subscriptions get no read-only period. Re-picking: the old case's notes/timeline/history are deleted only after the new pick is saved; a pick that pushes a professional past `MAX_ACTIVE_CLAIMS` (concurrent picks) is undone.
+- One subscription per professional: `create-checkout` expires checkout pages left open, asks Stripe for a live subscription, and
+  answers 409 `already_subscribed` (or the billing portal's address if their payment is failing). Webhook events about a subscription
+  other than the linked `stripe_subscription_id` are ignored unless the linked one has ended; if the linked one ends while another is
+  still paid, access moves to that one.
 - **Demo payment bypass:** `DEMO_MODE=true` (only in `server/.env.test.local`) shows "Skip payment (test only)" on
   `/investor/subscribe` (`POST /api/account/demo-subscription`). `account.ts demoMode()` refuses it for the live project
   ref no matter what the env says. Never set DEMO_MODE on Render.

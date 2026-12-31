@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { apiDelete, apiGet, apiPost, apiPut } from '../../lib/api'
+import { useAuth } from '../../hooks/useAuth'
 import { useMyInfo, infoProgress } from '../../hooks/useMyInfo'
 import type { MyInfo, HomeownerInfo, HouseholdMember, ExtraEmail } from '../../hooks/useMyInfo'
 import { COUNTIES, relationships, relationshipLabel, incomeTypes, incomeLabel, hardshipReasons } from '../../lib/constants'
@@ -40,6 +41,7 @@ const blankInfo: HomeownerInfo = {
 }
 
 function InfoPage({ data, patch }: { data: MyInfo; patch: (fn: (prev: MyInfo) => MyInfo) => void }) {
+  const { patchProfile } = useAuth()
   const [form, setForm] = useState<InfoForm>(() => ({
     ...blankInfo,
     ...Object.fromEntries(Object.entries(data.info ?? {}).map(([k, v]) => [k, v ?? (k === 'hardship_reasons' ? [] : '')])),
@@ -64,7 +66,9 @@ function InfoPage({ data, patch }: { data: MyInfo; patch: (fn: (prev: MyInfo) =>
     setError(null)
     try {
       const saved = await apiPut<HomeownerInfo>('/me/info', form)
-      patch(d => ({ ...d, info: saved, profile: { ...d.profile, full_name: form.full_name, phone: form.phone || null } }))
+      const contact = { full_name: form.full_name.trim(), phone: form.phone.trim() || null }
+      patch(d => ({ ...d, info: saved, profile: { ...d.profile, ...contact } }))
+      patchProfile(contact)
       setSavedSection(section)
     } catch (err) {
       setError({ section, message: err instanceof Error ? err.message : 'Failed to save' })

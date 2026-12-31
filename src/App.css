@@ -2424,6 +2424,12 @@
   background: var(--tone-warning-bg);
 }
 
+.case-alert {
+  border-left: 4px solid var(--tone-warning-border);
+  background: var(--tone-warning-bg);
+  padding: 0.5rem 0.75rem;
+}
+
 .type-filter {
   display: flex;
   flex-wrap: wrap;

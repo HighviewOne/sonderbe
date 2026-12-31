@@ -96,7 +96,8 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res) => {
 
   const openRows = openResult?.data ?? []
   const mineRows = mineResult.data ?? []
-  const checked = await getCheckedItems([...openRows, ...mineRows].map(r => r.homeowner_id))
+  const claimedRows = mineRows.filter(r => r.status === 'claimed')
+  const checked = await getCheckedItems([...openRows, ...claimedRows].map(r => r.homeowner_id))
   if (checked === null) {
     res.status(500).json({ error: 'Failed to load leads' })
     return
@@ -112,7 +113,6 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res) => {
     return { ...rest, first_name: contact_name.split(/\s+/)[0], category_counts: counts }
   })
 
-  const claimedRows = mineRows.filter(r => r.status === 'claimed')
   const sharingRows = claimedRows.filter(r => r.consent_text.includes(MY_INFORMATION_CONSENT_MARKER))
   const [details, homeowners] = await Promise.all([
     caseDetails(claimedRows),
@@ -123,13 +123,14 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res) => {
     return
   }
 
-  // A withdrawn homeowner has revoked consent — drop their contact details
+  // Details are shared for an active case only. Once it's withdrawn or closed, drop everything but
+  // the name, county and where the case ended up
   const mine = mineRows.map(({ homeowner_id, consent_text, professional_notes_read_at, ...rest }) => {
-    if (rest.status === 'withdrawn') {
+    if (rest.status !== 'claimed') {
       return { ...rest, contact_email: null, contact_phone: null, best_time: null, checked_items: [], events: [], documents: [], notes: [], unread_notes: 0, homeowner: null }
     }
     const notes = details.get(rest.id)?.notes ?? []
-    const shares = rest.status === 'claimed' && consent_text.includes(MY_INFORMATION_CONSENT_MARKER)
+    const shares = consent_text.includes(MY_INFORMATION_CONSENT_MARKER)
     return {
       ...rest,
       checked_items: checked

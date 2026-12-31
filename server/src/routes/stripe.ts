@@ -28,6 +28,23 @@ function periodColumns(subscription: Stripe.Subscription): { current_period_star
   }
 }
 
+// Our status for a Stripe one. 'unpaid' = Stripe stopped retrying: treat as ended. 'incomplete' /
+// 'incomplete_expired' = the first payment never went through: 'inactive' (never had access).
+function statusOf(subscription: Stripe.Subscription) {
+  const s = subscription.status
+  return s === 'active' || s === 'past_due' || s === 'trialing' ? s
+    : s === 'canceled' || s === 'unpaid' ? 'canceled' : 'inactive'
+}
+const LIVE = ['active', 'trialing', 'past_due']
+const isLive = (subscription: Stripe.Subscription) => LIVE.includes(statusOf(subscription))
+
+// The customer's subscription that still counts, if any: paid ones before one with a failed payment
+async function liveSubscription(customerId: string, exceptId?: string): Promise<Stripe.Subscription | undefined> {
+  const { data } = await getStripe().subscriptions.list({ customer: customerId, status: 'all', limit: 100 })
+  return data.filter(s => s.id !== exceptId && isLive(s))
+    .sort((a, b) => LIVE.indexOf(a.status) - LIVE.indexOf(b.status))[0]
+}
+
 // Created lazily so a missing key only breaks Stripe routes, not the whole server
 let stripeClient: Stripe | null = null
 function getStripe(): Stripe {
@@ -63,12 +80,27 @@ router.post('/create-checkout', requireAuth, asyncHandler(async (req: Authentica
   }
 
   // Check for existing subscription record
-  const { data: existingSub } = await supabaseAdmin
+  const loadExisting = () => supabaseAdmin
     .from('investor_subscriptions')
-    .select('stripe_customer_id')
+    .select('stripe_customer_id, status')
     .eq('user_id', req.userId!)
-    .single()
+    .maybeSingle()
+  const { data: existingSub, error: existingError } = await loadExisting()
+  if (existingError) {
+    console.error('Failed to load subscription for checkout:', existingError)
+    res.status(500).json({ error: 'Failed to start checkout. Please try again.' })
+    return
+  }
+  const alreadySubscribed = () => res.status(409).json({
+    error: 'You already have a subscription. If you just paid, wait a minute and refresh this page.',
+    code: 'already_subscribed'
+  })
+  if (existingSub?.status === 'active' || existingSub?.status === 'trialing') {
+    alreadySubscribed()
+    return
+  }
 
+  const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').split(',')[0].trim()
   let customerId = existingSub?.stripe_customer_id
 
   if (!customerId) {
@@ -79,15 +111,42 @@ router.post('/create-checkout', requireAuth, asyncHandler(async (req: Authentica
     })
     customerId = customer.id
 
-    // Create subscription record
-    await supabaseAdmin.from('investor_subscriptions').upsert({
+    // Create subscription record. Without it a payment couldn't be matched to this account, so stop here
+    // if it isn't saved
+    const { error: saveError } = await supabaseAdmin.from('investor_subscriptions').insert({
       user_id: req.userId!,
       stripe_customer_id: customerId,
       status: 'inactive'
     })
+    if (saveError) {
+      // 23505 = a second request (double click, other tab) saved one first: use that customer
+      const saved = saveError.code === '23505' ? (await loadExisting()).data : null
+      if (!saved) {
+        console.error('Failed to save Stripe customer:', saveError)
+        res.status(500).json({ error: 'Failed to start checkout. Please try again.' })
+        return
+      }
+      customerId = saved.stripe_customer_id as string
+    }
+  } else {
+    // One subscription per professional. Close checkout pages left open in other tabs first, so none can
+    // be paid later, then ask Stripe: our own record is behind until its webhook arrives.
+    const open = await stripe.checkout.sessions.list({ customer: customerId, status: 'open', limit: 100 })
+    await Promise.all(open.data.map(s => stripe.checkout.sessions.expire(s.id)))
+    const live = await liveSubscription(customerId)
+    if (live?.status === 'past_due') {
+      // Their card failed: they need to update it, not subscribe again
+      const portal = await stripe.billingPortal.sessions.create({
+        customer: customerId, return_url: `${frontendUrl}/#/investor/subscription`
+      })
+      res.json({ url: portal.url })
+      return
+    }
+    if (live) {
+      alreadySubscribed()
+      return
+    }
   }
-
-  const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').split(',')[0].trim()
 
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
@@ -147,21 +206,35 @@ router.post('/webhook', asyncHandler(async (req, res) => {
 
         if (subscriptionId) {
           const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+          if (!isLive(subscription)) {
+            // A late or repeated event for a subscription that has ended since
+            console.error(`Checkout for subscription ${subscriptionId}, which is ${subscription.status}: ignored`)
+            break
+          }
+          const now = new Date().toISOString()
 
           // Cases from before an expired subscription stay closed after renewing
           await closeOrThrow([userId])
-          orThrow(await supabaseAdmin
+          // Upsert: they paid, so activate them even if the record from create-checkout is missing
+          const activated = await supabaseAdmin
             .from('investor_subscriptions')
-            .update({
+            .upsert({
+              user_id: userId,
+              stripe_customer_id: subscription.customer as string,
               stripe_subscription_id: subscriptionId,
-              status: 'active',
+              status: statusOf(subscription),
               ...periodColumns(subscription),
               plan_id: process.env.STRIPE_PRICE_ID,
-              past_due_since: null,
+              past_due_since: subscription.status === 'past_due' ? now : null,
               ended_at: null,
-              updated_at: new Date().toISOString()
-            })
-            .eq('user_id', userId), 'activate subscription')
+              updated_at: now
+            }, { onConflict: 'user_id' })
+          if (activated.error?.code === '23503') {
+            // The account was deleted: retrying can't help
+            console.error(`Checkout ${session.id} paid for an account that no longer exists: ${userId}`)
+            break
+          }
+          orThrow(activated, 'activate subscription')
 
           // Update user role to investor
           orThrow(await supabaseAdmin
@@ -174,24 +247,28 @@ router.post('/webhook', asyncHandler(async (req, res) => {
       }
 
       case 'customer.subscription.updated': {
-        const subscriptionObj = event.data.object as Stripe.Subscription
+        let subscriptionObj = event.data.object as Stripe.Subscription
         const customerId = subscriptionObj.customer as string
 
         // No row = not one of ours (e.g. another product on the account): nothing to do
         const { data: sub } = orThrow(await supabaseAdmin
           .from('investor_subscriptions')
-          .select('user_id, past_due_since, ended_at')
+          .select('user_id, status, stripe_subscription_id, past_due_since, ended_at')
           .eq('stripe_customer_id', customerId)
           .maybeSingle(), 'load subscription')
 
         if (sub) {
-          // 'unpaid' = Stripe stopped retrying: treat as ended. 'incomplete' / 'incomplete_expired'
-          // = the first payment never went through: 'inactive' with no end date (never had access).
-          const status = subscriptionObj.status === 'active' ? 'active'
-            : subscriptionObj.status === 'past_due' ? 'past_due'
-            : subscriptionObj.status === 'trialing' ? 'trialing'
-            : subscriptionObj.status === 'canceled' || subscriptionObj.status === 'unpaid' ? 'canceled'
-            : 'inactive'
+          const linked = sub.stripe_subscription_id
+          if (linked && linked !== subscriptionObj.id && (LIVE.includes(sub.status) || !isLive(subscriptionObj))) {
+            // About another subscription than the one that gives access. (A live one does take over
+            // when the linked one has ended: that's a renewal.)
+            break
+          }
+          // This one ended: if they pay for another, that one gives access from now on
+          if (statusOf(subscriptionObj) === 'canceled') {
+            subscriptionObj = await liveSubscription(customerId, subscriptionObj.id) ?? subscriptionObj
+          }
+          const status = statusOf(subscriptionObj)
           const now = new Date().toISOString()
 
           // Close cases from before an expired subscription, before this update can restore access
@@ -202,6 +279,7 @@ router.post('/webhook', asyncHandler(async (req, res) => {
             .from('investor_subscriptions')
             .update({
               status,
+              stripe_subscription_id: subscriptionObj.id,
               // Only a subscription that has been paid gets period dates; the deleted handler reads an empty
               // start as "never paid" (no read-only period)
               ...(status !== 'inactive' && periodColumns(subscriptionObj)),
@@ -222,12 +300,28 @@ router.post('/webhook', asyncHandler(async (req, res) => {
 
         const { data: sub } = orThrow(await supabaseAdmin
           .from('investor_subscriptions')
-          .select('user_id, status, ended_at, past_due_since, current_period_start')
+          .select('user_id, status, stripe_subscription_id, ended_at, past_due_since, current_period_start')
           .eq('stripe_customer_id', customerId)
           .maybeSingle(), 'load subscription')
 
-        if (sub) {
+        if (sub && (!sub.stripe_subscription_id || sub.stripe_subscription_id === deletedSub.id)) {
           const now = new Date().toISOString()
+          const other = await liveSubscription(customerId, deletedSub.id)
+          if (other) {
+            // They still pay for another subscription: that one gives access from now on
+            orThrow(await supabaseAdmin
+              .from('investor_subscriptions')
+              .update({
+                status: statusOf(other),
+                stripe_subscription_id: other.id,
+                ...periodColumns(other),
+                past_due_since: other.status === 'past_due' ? now : null,
+                ended_at: null,
+                updated_at: now
+              })
+              .eq('stripe_customer_id', customerId), 'switch subscription')
+            break
+          }
           // A subscription that never got a first payment never had access: no read-only period
           const neverPaid = deletedSub.status === 'incomplete_expired'
             || (sub.status === 'inactive' && !sub.ended_at && !sub.current_period_start)

@@ -16,6 +16,8 @@ interface AuthContextType {
   signOut: () => Promise<void>
   resetPassword: (email: string) => Promise<{ error: AuthError | null }>
   updatePassword: (password: string) => Promise<{ error: AuthError | null }>
+  // After My Information saves a name or phone, so other pages don't show the old one
+  patchProfile: (changes: Partial<Pick<Profile, 'full_name' | 'phone'>>) => void
   isAdmin: boolean
   isInvestor: boolean
 }
@@ -129,6 +131,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error }
   }
 
+  const patchProfile: AuthContextType['patchProfile'] = changes => setProfile(p => p && { ...p, ...changes })
+
   const value = {
     user,
     profile,
@@ -139,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut,
     resetPassword,
     updatePassword,
+    patchProfile,
     isAdmin: profile?.role === 'admin',
     isInvestor: profile?.role === 'investor'
   }

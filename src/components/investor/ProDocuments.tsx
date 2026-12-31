@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { apiGet, apiPost } from '../../lib/api'
-import { docStatus } from '../../lib/docStatus'
+import { askedNotice, docStatus } from '../../lib/docStatus'
 import type { CaseDocument, CaseNote } from '../../hooks/useMatch'
 import { ProDocumentRow } from './ProDocumentRow'
 
@@ -31,10 +31,11 @@ export function ProDocuments() {
   const [filter, setFilter] = useState<Filter>('review')
   const [search, setSearch] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   // No synchronous setState here — it runs from the mount effect
   const fetchCases = useCallback(() => {
-    apiGet<{ mine: ClientCase[] }>('/leads')
+    return apiGet<{ mine: ClientCase[] }>('/leads')
       .then(res => {
         setCases(res.mine.filter(c => c.status === 'claimed'))
         setError(null)
@@ -73,11 +74,13 @@ export function ProDocuments() {
     .map(c => ({ c, docs: c.documents.filter(d => filter === 'all' || docStatus(d) === filter) }))
     .filter(g => g.docs.length > 0)
 
-  const requestUpdates = async (caseId: string) => {
+  const requestUpdates = async (caseId: string, first: string) => {
     setBusy(caseId)
+    setNotice(null)
     try {
-      await apiPost(`/leads/${caseId}/documents/request-updates`)
-      fetchCases()
+      const asked = await apiPost<CaseDocument[]>(`/leads/${caseId}/documents/request-updates`)
+      await fetchCases()
+      setNotice(askedNotice(first, asked.length))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to request updates')
     } finally {
@@ -110,6 +113,9 @@ export function ProDocuments() {
         )}
       </div>
 
+      {/* Page level: under "Due for update" the client disappears from the list once asked */}
+      <div role="status">{notice && <p className="form-note">{notice}</p>}</div>
+
       {cases.length === 0 ? (
         <p className="empty-state">No active clients yet.</p>
       ) : groups.length === 0 ? (
@@ -125,7 +131,7 @@ export function ProDocuments() {
                 <Link to={`/investor/clients#case-${c.id}`} className="card-link">Open client</Link>
               </div>
               {stale > 0 && (filter === 'stale' || filter === 'all') && (
-                <button type="button" className="btn btn-primary btn-small" disabled={busy === c.id} onClick={() => requestUpdates(c.id)}>
+                <button type="button" className="btn btn-primary btn-small" disabled={busy === c.id} onClick={() => requestUpdates(c.id, first)}>
                   Ask {first} for all updated copies ({stale})
                 </button>
               )}
