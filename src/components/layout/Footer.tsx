@@ -25,7 +25,6 @@ export function Footer() {
             <ul>
               <li><a href="tel:1-888-995-4673">HOPE Hotline: 1-888-995-4673</a></li>
               <li><a href="https://www.hud.gov/findacounselor" target="_blank" rel="noopener noreferrer">HUD Counselor Search</a></li>
-              <li><a href="https://camortgagerelief.org/" target="_blank" rel="noopener noreferrer">CA Mortgage Relief</a></li>
             </ul>
           </div>
         </div>

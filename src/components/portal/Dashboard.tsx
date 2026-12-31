@@ -88,10 +88,6 @@ export function Dashboard() {
               <span className="quick-link-icon">HUD</span>
               <span>Find a HUD Counselor</span>
             </a>
-            <a href="https://camortgagerelief.org/" target="_blank" rel="noopener noreferrer" className="quick-link">
-              <span className="quick-link-icon">CAL</span>
-              <span>CA Mortgage Relief</span>
-            </a>
             <a href="tel:1-888-995-4673" className="quick-link">
               <span className="quick-link-icon">HOPE</span>
               <span>HOPE Hotline</span>
