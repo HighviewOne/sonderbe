@@ -100,6 +100,21 @@ router.post('/create-checkout', requireAuth, asyncHandler(async (req: Authentica
   res.json({ url: session.url })
 }))
 
+// Supabase returns errors instead of throwing them. Throwing makes the webhook answer 500, so Stripe
+// sends the event again; a 200 would lose the change for good.
+function orThrow<T extends { error: unknown }>(result: T, what: string): T {
+  if (result.error) throw new Error(`${what}: ${JSON.stringify(result.error)}`)
+  return result
+}
+
+function statusOf(subscription: Stripe.Subscription) {
+  return subscription.status === 'active' ? 'active'
+    : subscription.status === 'past_due' ? 'past_due'
+    : subscription.status === 'trialing' ? 'trialing'
+    : subscription.status === 'canceled' ? 'canceled'
+    : 'inactive'
+}
+
 // POST /api/stripe/webhook — Stripe webhook handler (raw body parsed in index.ts)
 router.post('/webhook', asyncHandler(async (req, res) => {
   const stripe = getStripe()
@@ -135,23 +150,37 @@ router.post('/webhook', asyncHandler(async (req, res) => {
 
         if (subscriptionId) {
           const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+          const status = statusOf(subscription)
+          if (status === 'canceled' || status === 'inactive') {
+            // A resend can arrive after the subscription ended: don't give access back
+            console.error(`Checkout for subscription ${subscriptionId}, which is ${subscription.status}: ignored`)
+            break
+          }
 
-          await supabaseAdmin
+          // Upsert: they paid, so activate them even if the record from create-checkout is missing
+          const activated = await supabaseAdmin
             .from('investor_subscriptions')
-            .update({
+            .upsert({
+              user_id: userId,
+              stripe_customer_id: subscription.customer as string,
               stripe_subscription_id: subscriptionId,
-              status: 'active',
+              status,
               ...periodColumns(subscription),
               plan_id: process.env.STRIPE_PRICE_ID,
               updated_at: new Date().toISOString()
-            })
-            .eq('user_id', userId)
+            }, { onConflict: 'user_id' })
+          if (activated.error?.code === '23503') {
+            // The account was deleted: sending the event again can't help
+            console.error(`Checkout ${session.id} paid for an account that no longer exists: ${userId}`)
+            break
+          }
+          orThrow(activated, 'activate subscription')
 
           // Update user role to investor
-          await supabaseAdmin
+          orThrow(await supabaseAdmin
             .from('profiles')
             .update({ role: 'investor', updated_at: new Date().toISOString() })
-            .eq('id', userId)
+            .eq('id', userId), 'set investor role')
           invalidateRoleCache(userId)
         }
         break
@@ -161,34 +190,34 @@ router.post('/webhook', asyncHandler(async (req, res) => {
         const subscriptionObj = event.data.object as Stripe.Subscription
         const customerId = subscriptionObj.customer as string
 
-        const { data: sub } = await supabaseAdmin
+        // No row = not one of ours: nothing to do
+        const { data: sub } = orThrow(await supabaseAdmin
           .from('investor_subscriptions')
-          .select('user_id')
+          .select('user_id, stripe_subscription_id')
           .eq('stripe_customer_id', customerId)
-          .single()
+          .maybeSingle(), 'load subscription')
 
-        if (sub) {
-          const status = subscriptionObj.status === 'active' ? 'active'
-            : subscriptionObj.status === 'past_due' ? 'past_due'
-            : subscriptionObj.status === 'trialing' ? 'trialing'
-            : subscriptionObj.status === 'canceled' ? 'canceled'
-            : 'inactive'
+        // Skip events about an older subscription than the one that gives access
+        if (sub && (!sub.stripe_subscription_id || sub.stripe_subscription_id === subscriptionObj.id)) {
+          // The event may be a late resend: save what Stripe says now, not what it said then
+          const current = await stripe.subscriptions.retrieve(subscriptionObj.id)
+          const status = statusOf(current)
 
-          await supabaseAdmin
+          orThrow(await supabaseAdmin
             .from('investor_subscriptions')
             .update({
               status,
-              ...periodColumns(subscriptionObj),
+              ...periodColumns(current),
               updated_at: new Date().toISOString()
             })
-            .eq('stripe_customer_id', customerId)
+            .eq('stripe_customer_id', customerId), 'update subscription')
 
           // If canceled, revert role to client
           if (status === 'canceled') {
-            await supabaseAdmin
+            orThrow(await supabaseAdmin
               .from('profiles')
               .update({ role: 'client', updated_at: new Date().toISOString() })
-              .eq('id', sub.user_id)
+              .eq('id', sub.user_id), 'set client role')
             invalidateRoleCache(sub.user_id)
           }
         }
@@ -199,25 +228,26 @@ router.post('/webhook', asyncHandler(async (req, res) => {
         const deletedSub = event.data.object as Stripe.Subscription
         const customerId = deletedSub.customer as string
 
-        const { data: sub } = await supabaseAdmin
+        // No row = not one of ours: nothing to do
+        const { data: sub } = orThrow(await supabaseAdmin
           .from('investor_subscriptions')
-          .select('user_id')
+          .select('user_id, stripe_subscription_id')
           .eq('stripe_customer_id', customerId)
-          .single()
+          .maybeSingle(), 'load subscription')
 
-        if (sub) {
-          await supabaseAdmin
+        if (sub && (!sub.stripe_subscription_id || sub.stripe_subscription_id === deletedSub.id)) {
+          orThrow(await supabaseAdmin
             .from('investor_subscriptions')
             .update({
               status: 'canceled',
               updated_at: new Date().toISOString()
             })
-            .eq('stripe_customer_id', customerId)
+            .eq('stripe_customer_id', customerId), 'cancel subscription')
 
-          await supabaseAdmin
+          orThrow(await supabaseAdmin
             .from('profiles')
             .update({ role: 'client', updated_at: new Date().toISOString() })
-            .eq('id', sub.user_id)
+            .eq('id', sub.user_id), 'set client role')
           invalidateRoleCache(sub.user_id)
         }
         break
@@ -225,7 +255,8 @@ router.post('/webhook', asyncHandler(async (req, res) => {
     }
   } catch (err) {
     console.error(`Webhook handler error for ${event.type}:`, err)
-    // Still return 200 to Stripe so it doesn't retry
+    res.status(500).json({ error: 'Webhook handler failed' })
+    return
   }
 
   res.json({ received: true })
